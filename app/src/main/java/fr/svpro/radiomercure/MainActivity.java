@@ -9,6 +9,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
@@ -26,6 +27,11 @@ public class MainActivity extends AppCompatActivity {
 
     private static final long EXIT_CONFIRM_WINDOW_MS = 2000L;
 
+    /** Channel name to open in the "Émissions" tab (a channel link tapped in the player). */
+    public static final String EXTRA_OPEN_CHANNEL = "extra_open_channel";
+
+    private NavController navController;
+
     private AppUpdateHelper appUpdateHelper;
     private long lastBackPressTime = 0L;
 
@@ -36,7 +42,7 @@ public class MainActivity extends AppCompatActivity {
 
         Fragment navHostFragment = getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragment);
-        NavController navController = navHostFragment instanceof NavHostFragment
+        navController = navHostFragment instanceof NavHostFragment
                 ? ((NavHostFragment) navHostFragment).getNavController()
                 : null;
 
@@ -92,6 +98,31 @@ public class MainActivity extends AppCompatActivity {
                 new ActivityResultContracts.StartIntentSenderForResult(),
                 result -> { /* Play Core reports progress via the install-state listener instead. */ });
         appUpdateHelper = new AppUpdateHelper(this, updateLauncher, findViewById(R.id.mainRoot));
+
+        if (savedInstanceState == null) openChannelFromIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openChannelFromIntent(intent);
+    }
+
+    /**
+     * Opens a channel's videos under the "Émissions" tab: selecting the tab first keeps it
+     * highlighted and makes Back return to the channel list, as when browsing there.
+     */
+    private void openChannelFromIntent(Intent intent) {
+        String channel = intent.getStringExtra(EXTRA_OPEN_CHANNEL);
+        if (channel == null || navController == null) return;
+        intent.removeExtra(EXTRA_OPEN_CHANNEL); // handled once, not again on recreation
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+        bottomNav.setSelectedItemId(R.id.peertubeChannelsFragment);
+        Bundle args = new Bundle();
+        args.putString("channelName", channel);
+        args.putString("channelDisplayName", channel);
+        navController.navigate(R.id.peertubeVideosFragment, args);
     }
 
     /**

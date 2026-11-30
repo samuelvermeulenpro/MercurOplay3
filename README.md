@@ -225,6 +225,16 @@ Application Android (Java) pour la radio FM **Mercure**, avec écoute du direct
   priorité le master HLS (`streamingPlaylists[0].playlistUrl`, streaming
   adaptatif) et sinon le meilleur fichier Web Video progressif - les deux
   sont nativement compatibles Media3 (HLS déjà inclus dans les dépendances).
+- **Descriptions en Markdown** (`util/Markdown.java`, bibliothèque Markwon) :
+  les descriptions des chaînes (liste des émissions) et des médias (sous le
+  lecteur) sont rendues comme sur le site PeerTube - gras, italique, listes,
+  liens, et un simple retour à la ligne compte comme saut de ligne. Les listes
+  ne fournissant que `truncatedDescription` (coupée par "..."), le lecteur
+  recharge la fiche du média pour afficher la description complète. Sous le
+  lecteur, les liens suivent le même routage que la grille
+  (`util/OplayLinks.java`) : un replay MercurOplay remplace la vidéo en cours
+  dans le lecteur, une chaîne MercurOplay s'ouvre dans l'onglet « Les
+  Émissions », tout autre lien dans le navigateur.
 - **Partage** : toujours l'URL de la page du média (`{instance}/w/{shortUUID}`,
   déjà présente dans la réponse de liste - donc aucun appel réseau
   supplémentaire n'est nécessaire pour partager).
@@ -282,6 +292,8 @@ fr.svpro.radiomercure/
 │   └── PtVideo.java            Modèle vidéo
 └── util/
     ├── Config.java            URLs centralisées (flux, feed, iTunes, PeerTube, etc.)
+    ├── Markdown.java          Rendu Markdown des descriptions PeerTube (Markwon)
+    ├── OplayLinks.java        Reconnaissance des liens MercurOplay (replay, chaîne)
     └── AppUpdateHelper.java   Mise à jour via Google Play In-App Updates
 ```
 

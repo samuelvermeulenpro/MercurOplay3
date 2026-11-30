@@ -576,10 +576,15 @@ public class PeerTubeApiClient {
         PtChannel channel = new PtChannel();
         channel.name = obj.optString("name", "");
         channel.displayName = obj.optString("displayName", channel.name);
-        channel.description = obj.optString("description", "");
+        channel.description = optText(obj, "description");
         channel.avatarUrl = resolveImageUrl(obj.optJSONArray("avatars"));
         channel.createdAt = obj.optString("createdAt", "");
         return channel;
+    }
+
+    /** Like optString, but a JSON null (PeerTube's "no description") gives "" rather than "null". */
+    private static String optText(JSONObject obj, String key) {
+        return obj.isNull(key) ? "" : obj.optString(key, "");
     }
 
     private PtVideo parseVideo(JSONObject obj) {
@@ -588,10 +593,11 @@ public class PeerTubeApiClient {
         video.name = obj.optString("name", "");
         video.shortUUID = obj.optString("shortUUID", "");
         video.durationSeconds = obj.optLong("duration", -1);
-        video.description = obj.optString("truncatedDescription", "");
+        // Single-video details carry the full description; list endpoints only the
+        // truncated one (cut with "...", possibly mid-Markdown).
+        video.description = optText(obj, "description");
         if (video.description.isEmpty()) {
-            // Single-video details: full description instead of the truncated one.
-            video.description = obj.optString("description", "");
+            video.description = optText(obj, "truncatedDescription");
         }
         video.publishedAt = obj.optString("publishedAt", "");
         JSONObject channel = obj.optJSONObject("channel");

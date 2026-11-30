@@ -1,6 +1,8 @@
 package fr.svpro.radiomercure.peertube;
 
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
@@ -27,8 +29,11 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import fr.svpro.radiomercure.MainActivity;
 import fr.svpro.radiomercure.R;
 import fr.svpro.radiomercure.playback.PlaybackService;
+import fr.svpro.radiomercure.util.Markdown;
+import fr.svpro.radiomercure.util.OplayLinks;
 import fr.svpro.radiomercure.util.PlaybackPositionStore;
 
 /**
@@ -50,6 +55,11 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
 
     private String resolvedPlaybackUri;
     private boolean resolutionRequested = false;
+    private boolean resolvingLink = false;
+
+    private TextView textTitle;
+    private TextView textDate;
+    private TextView textDescription;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -60,18 +70,108 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
         apiClient = PeerTubeApiClient.getInstance(this);
 
         playerView = findViewById(R.id.playerView);
-        TextView textTitle = findViewById(R.id.textPlayerTitle);
-        TextView textDate = findViewById(R.id.textPlayerDate);
-        TextView textDescription = findViewById(R.id.textPlayerDescription);
+        textTitle = findViewById(R.id.textPlayerTitle);
+        textDate = findViewById(R.id.textPlayerDate);
+        textDescription = findViewById(R.id.textPlayerDescription);
         ImageButton buttonClose = findViewById(R.id.buttonClose);
 
         buttonClose.setOnClickListener(v -> finish());
 
-        if (video != null) {
-            textTitle.setText(video.name);
-            textDate.setText(formatDate(video.publishedAt));
-            textDescription.setText(video.description);
+        bindVideo();
+    }
+
+    private void bindVideo() {
+        if (video == null) return;
+        textTitle.setText(video.name);
+        textDate.setText(formatDate(video.publishedAt));
+        showDescription();
+        loadFullDescription();
+    }
+
+    private void showDescription() {
+        Markdown.setTo(textDescription, video.description, this::openLink);
+    }
+
+    /**
+     * Links in the description: a MercurOplay replay plays right here (replacing the current
+     * video), a MercurOplay channel opens in the "Émissions" tab, anything else - or a replay
+     * the API won't give - in the browser. Same routing as the programme grid.
+     */
+    private void openLink(String url) {
+        String videoId = OplayLinks.videoId(url);
+        if (videoId != null) {
+            if (resolvingLink) return;
+            resolvingLink = true;
+            Toast.makeText(this, R.string.peertube_resolving_playback, Toast.LENGTH_SHORT).show();
+            apiClient.fetchVideo(videoId, new PeerTubeApiClient.VideoCallback() {
+                @Override
+                public void onSuccess(PtVideo linked) {
+                    resolvingLink = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    switchToVideo(linked);
+                }
+
+                @Override
+                public void onError(String message) {
+                    resolvingLink = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    openInBrowser(url);
+                }
+            });
+            return;
         }
+        String channel = OplayLinks.channelName(url);
+        if (channel != null) {
+            startActivity(new Intent(this, MainActivity.class)
+                    .putExtra(MainActivity.EXTRA_OPEN_CHANNEL, channel)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            return;
+        }
+        openInBrowser(url);
+    }
+
+    /** Replaces the video shown and played by this player (a replay link in the description). */
+    private void switchToVideo(PtVideo linked) {
+        if (video != null && linked.id.equals(video.id)) return;
+        video = linked;
+        getIntent().putExtra(EXTRA_VIDEO, video); // kept if the activity gets recreated
+        resolvedPlaybackUri = null;
+        resolutionRequested = false;
+        bindVideo();
+        findViewById(R.id.scrollDetails).scrollTo(0, 0);
+        if (mediaController != null) resolveAndPlay();
+    }
+
+    private void openInBrowser(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.about_link_error, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * Videos opened from a list only carry PeerTube's truncated description (cut with "...",
+     * sometimes mid-link): fetch the video's details for the full one.
+     */
+    private void loadFullDescription() {
+        if (video.id.isEmpty() || "-1".equals(video.id)) return;
+        PtVideo requested = video;
+        apiClient.fetchVideo(video.id, new PeerTubeApiClient.VideoCallback() {
+            @Override
+            public void onSuccess(PtVideo full) {
+                // Ignore a late answer for a video the player has since switched away from.
+                if (isFinishing() || isDestroyed() || video != requested
+                        || full.description.isEmpty() || full.description.equals(video.description)) return;
+                video.description = full.description;
+                showDescription();
+            }
+
+            @Override
+            public void onError(String message) {
+                // Keep the truncated description already shown.
+            }
+        });
     }
 
     @Override

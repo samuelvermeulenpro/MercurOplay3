@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import fr.svpro.radiomercure.R;
+import fr.svpro.radiomercure.util.Markdown;
 
 public class PtChannelAdapter extends RecyclerView.Adapter<PtChannelAdapter.ChannelViewHolder> {
 
@@ -48,7 +49,7 @@ public class PtChannelAdapter extends RecyclerView.Adapter<PtChannelAdapter.Chan
     public void onBindViewHolder(@NonNull ChannelViewHolder holder, int position) {
         PtChannel channel = channels.get(position);
         holder.name.setText(channel.displayName.isEmpty() ? channel.name : channel.displayName);
-        holder.description.setText(channel.description);
+        holder.description.setText(Markdown.render(holder.itemView.getContext(), channel.description));
         holder.description.setVisibility(channel.description.isEmpty() ? View.GONE : View.VISIBLE);
 
         if (!channel.avatarUrl.isEmpty()) {

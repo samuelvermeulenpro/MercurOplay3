@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import fr.svpro.radiomercure.R;
+import fr.svpro.radiomercure.util.OplayLinks;
 
 /**
  * One day of the schedule. Each slot shows its time range, title and host; tapping a slot

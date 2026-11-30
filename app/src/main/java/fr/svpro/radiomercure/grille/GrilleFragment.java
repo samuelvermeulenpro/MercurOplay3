@@ -36,6 +36,7 @@ import fr.svpro.radiomercure.R;
 import fr.svpro.radiomercure.peertube.PeerTubeApiClient;
 import fr.svpro.radiomercure.peertube.PeerTubePlayerActivity;
 import fr.svpro.radiomercure.peertube.PtVideo;
+import fr.svpro.radiomercure.util.OplayLinks;
 
 /**
  * "Grille" tab: the programme schedule for the next 7 days, read from the Nextcloud

@@ -133,6 +133,12 @@ public class PeerTubeVideosFragment extends Fragment {
                 } else {
                     layoutEmpty.setVisibility(View.GONE);
                     adapter.submitList(videos);
+                    // Opened from a bare link (grid, description), the header only has the
+                    // channel's technical name: use the real one, carried by its videos.
+                    String displayName = videos.get(0).channelDisplayName;
+                    if (!displayName.isEmpty() && channelName.contentEquals(textHeader.getText())) {
+                        textHeader.setText(displayName);
+                    }
                 }
             }
 

@@ -1,12 +1,12 @@
-package fr.svpro.radiomercure.grille;
+package fr.svpro.radiomercure.util;
 
 import android.net.Uri;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Recognizes MercurOplay (PeerTube) links found in the calendar, to open them in the app. */
-final class OplayLinks {
+/** Recognizes MercurOplay (PeerTube) links (calendar, descriptions), to open them in the app. */
+public final class OplayLinks {
 
     /** Video page: …/w/SHORTUUID or legacy …/videos/watch/UUID (playlists …/w/p/… excluded). */
     private static final Pattern VIDEO = Pattern.compile(
@@ -19,24 +19,24 @@ final class OplayLinks {
     private OplayLinks() {
     }
 
-    static boolean isOplay(String url) {
+    public static boolean isOplay(String url) {
         return url.matches("(?i)^https?://[^/]*oplay[^/]*(/.*)?$");
     }
 
     /** Video id (shortUUID or UUID) of a replay link, or null. */
-    static String videoId(String url) {
+    public static String videoId(String url) {
         Matcher m = VIDEO.matcher(url);
         return m.find() ? m.group(1) : null;
     }
 
     /** Channel name of a channel link, or null. */
-    static String channelName(String url) {
+    public static String channelName(String url) {
         Matcher m = CHANNEL.matcher(url);
         return m.find() ? Uri.decode(m.group(1)) : null;
     }
 
     /** First replay link in a description (the website turns it into an embedded player). */
-    static String firstReplay(String text) {
+    public static String firstReplay(String text) {
         Matcher m = URL.matcher(text);
         while (m.find()) {
             String url = m.group().replaceAll("[.,;:!?)]+$", "");
