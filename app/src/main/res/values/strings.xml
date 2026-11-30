@@ -10,8 +10,13 @@
 
     <string name="live_on_air">EN DIRECT</string>
     <string name="live_loading">Connexion au direct…</string>
-    <string name="live_listeners_format">%d auditeurs</string>
-    <string name="live_listeners_unknown">-- auditeurs</string>
+    <string name="live_latest_title">Dernières émissions publiées</string>
+    <string name="live_latest_see_all">Tout voir</string>
+    <string name="live_latest_new">NOUVEAU</string>
+    <string name="live_latest_today">Aujourd\'hui</string>
+    <string name="live_latest_yesterday">Hier</string>
+    <string name="live_latest_days_ago">Il y a %d jours</string>
+    <string name="live_latest_subtitle_format">%1$s · %2$s</string>
     <string name="live_no_track">Radio Mercure</string>
     <string name="live_play">Lecture</string>
     <string name="live_pause">Pause</string>

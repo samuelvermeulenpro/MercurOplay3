@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Live tab - shrunk in values-land so the latest-episodes strip fits on screen. -->
+    <dimen name="live_header_height">220dp</dimen>
+    <dimen name="live_cover_size">180dp</dimen>
+    <dimen name="live_section_gap">12dp</dimen>
+</resources>

@@ -1,5 +1,6 @@
 package fr.svpro.radiomercure.live;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,13 +22,20 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionToken;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.util.List;
+
 import fr.svpro.radiomercure.R;
+import fr.svpro.radiomercure.peertube.PeerTubeApiClient;
+import fr.svpro.radiomercure.peertube.PeerTubePlayerActivity;
+import fr.svpro.radiomercure.peertube.PtVideo;
 import fr.svpro.radiomercure.playback.PlaybackService;
 import fr.svpro.radiomercure.util.Config;
 import okhttp3.OkHttpClient;
@@ -44,11 +52,12 @@ public class LiveFragment extends Fragment {
     private ImageView imageCover;
     private TextView textTrackTitle;
     private TextView textTrackArtist;
-    private TextView textListeners;
     private TextView textError;
     private ImageButton buttonPlayPause;
     private ProgressBar progressBuffering;
     private Button buttonRetry;
+    private View layoutLatest;
+    private LatestVideoAdapter latestAdapter;
 
     private MediaController mediaController;
     private ListenableFuture<MediaController> controllerFuture;
@@ -59,7 +68,6 @@ public class LiveFragment extends Fragment {
 
     private OkHttpClient httpClient;
     private CoverArtFetcher coverArtFetcher;
-    private IcecastStatusFetcher statusFetcher;
 
     private String lastArtworkQueryKey = null;
 
@@ -77,15 +85,19 @@ public class LiveFragment extends Fragment {
         imageCover = view.findViewById(R.id.imageCover);
         textTrackTitle = view.findViewById(R.id.textTrackTitle);
         textTrackArtist = view.findViewById(R.id.textTrackArtist);
-        textListeners = view.findViewById(R.id.textListeners);
         textError = view.findViewById(R.id.textError);
         buttonPlayPause = view.findViewById(R.id.buttonPlayPause);
         progressBuffering = view.findViewById(R.id.progressBuffering);
         buttonRetry = view.findViewById(R.id.buttonRetry);
+        layoutLatest = view.findViewById(R.id.layoutLatest);
+
+        latestAdapter = new LatestVideoAdapter(this::openVideo);
+        RecyclerView recyclerLatest = view.findViewById(R.id.recyclerLatest);
+        recyclerLatest.setAdapter(latestAdapter);
+        view.findViewById(R.id.buttonLatestSeeAll).setOnClickListener(v -> openChannelsTab());
 
         httpClient = new OkHttpClient();
         coverArtFetcher = new CoverArtFetcher(httpClient);
-        statusFetcher = new IcecastStatusFetcher(httpClient);
 
         // Neutral resting state by default (placeholder cover, no metadata sync, nothing
         // fetched). If a stream is already playing in the background (service survived a
@@ -107,6 +119,7 @@ public class LiveFragment extends Fragment {
         });
 
         connect(false);
+        loadLatestVideos();
     }
 
     /**
@@ -125,7 +138,14 @@ public class LiveFragment extends Fragment {
         lastArtworkQueryKey = null;
         imageCover.setImageResource(R.drawable.ic_placeholder_cover);
         textTrackTitle.setText(R.string.live_no_track);
-        textTrackArtist.setText("");
+        setArtist(null);
+    }
+
+    /** Hides the artist line when empty so it doesn't leave a blank gap above the play button. */
+    private void setArtist(@Nullable String artist) {
+        boolean empty = artist == null || artist.trim().isEmpty();
+        textTrackArtist.setText(empty ? "" : artist);
+        textTrackArtist.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
     /**
@@ -344,7 +364,7 @@ public class LiveFragment extends Fragment {
         }
 
         textTrackTitle.setText(title);
-        textTrackArtist.setText(artist != null ? artist : "");
+        setArtist(artist);
 
         String queryKey = (artist == null ? "" : artist) + "|" + title;
         if (!queryKey.equals(lastArtworkQueryKey)) {
@@ -407,30 +427,41 @@ public class LiveFragment extends Fragment {
         buttonRetry.setVisibility(View.VISIBLE);
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-        statusFetcher.start(new IcecastStatusFetcher.Listener() {
-            @Override
-            public void onListenerCount(int count) {
-                if (isAdded()) {
-                    textListeners.setText(getString(R.string.live_listeners_format, count));
-                }
-            }
+    // --- Latest published episodes ----------------------------------------------------
 
-            @Override
-            public void onUnavailable() {
-                if (isAdded()) {
-                    textListeners.setText(R.string.live_listeners_unknown);
-                }
-            }
-        });
+    /**
+     * Loads the most recently published PeerTube videos into the strip below the player.
+     * The section stays hidden until there is something to show, and on any error - it's
+     * informational only and must never get in the way of the live stream.
+     */
+    private void loadLatestVideos() {
+        PeerTubeApiClient.getInstance(requireContext()).fetchLatestVideos(
+                Config.LATEST_VIDEOS_COUNT, new PeerTubeApiClient.VideosCallback() {
+                    @Override
+                    public void onSuccess(List<PtVideo> videos) {
+                        if (!isAdded() || getView() == null) return;
+                        latestAdapter.submitList(videos);
+                        layoutLatest.setVisibility(videos.isEmpty() ? View.GONE : View.VISIBLE);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded() || getView() == null) return;
+                        layoutLatest.setVisibility(View.GONE);
+                    }
+                });
     }
 
-    @Override
-    public void onStop() {
-        super.onStop();
-        statusFetcher.stop();
+    private void openVideo(PtVideo video) {
+        Intent intent = new Intent(requireContext(), PeerTubePlayerActivity.class);
+        intent.putExtra(PeerTubePlayerActivity.EXTRA_VIDEO, video);
+        startActivity(intent);
+    }
+
+    /** Goes through the bottom nav (not the NavController) so the tab highlight follows. */
+    private void openChannelsTab() {
+        BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNav);
+        if (bottomNav != null) bottomNav.setSelectedItemId(R.id.peertubeChannelsFragment);
     }
 
     @Override

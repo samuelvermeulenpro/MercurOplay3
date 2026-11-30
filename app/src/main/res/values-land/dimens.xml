@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="live_header_height">176dp</dimen>
+    <dimen name="live_cover_size">136dp</dimen>
+    <dimen name="live_section_gap">8dp</dimen>
+</resources>

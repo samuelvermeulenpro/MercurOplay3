@@ -195,6 +195,65 @@ public class PeerTubeApiClient {
         }
     }
 
+    /**
+     * Fetches the {@code count} most recently published videos across every channel of the
+     * authenticated user's account (the same channels as the "Les Émissions" tab): resolves
+     * the account name via GET /users/me, then GET /accounts/{name}/videos sorted by
+     * {@code -publishedAt}. Used by the live tab's "latest episodes" strip.
+     */
+    public void fetchLatestVideos(int count, VideosCallback callback) {
+        Log.d(TAG, "fetchLatestVideos(" + count + ") called");
+        getWithAuth(Config.PEERTUBE_API_BASE_URL + "/users/me", new RawResultHandler() {
+            @Override
+            public void onResponse(Response response) throws Exception {
+                if (!response.isSuccessful() || response.body() == null) {
+                    mainHandler.post(() -> callback.onError("HTTP " + response.code()));
+                    return;
+                }
+                JSONObject user = firstObjectOrSelf(response.body().string());
+                JSONObject account = user.optJSONObject("account");
+                String accountName = account != null ? account.optString("name", "") : "";
+                if (accountName.isEmpty()) {
+                    mainHandler.post(() -> callback.onError("account name missing"));
+                    return;
+                }
+                fetchVideoList(Config.PEERTUBE_API_BASE_URL + "/accounts/" + accountName
+                        + "/videos?count=" + count + "&sort=-publishedAt", callback);
+            }
+
+            @Override
+            public void onError(String message) {
+                mainHandler.post(() -> callback.onError(message));
+            }
+        });
+    }
+
+    /** GETs a PeerTube paginated video list ({@code {"data": [...]}}) and parses it. */
+    private void fetchVideoList(String url, VideosCallback callback) {
+        getWithAuth(url, new RawResultHandler() {
+            @Override
+            public void onResponse(Response response) throws Exception {
+                if (!response.isSuccessful() || response.body() == null) {
+                    mainHandler.post(() -> callback.onError("HTTP " + response.code()));
+                    return;
+                }
+                JSONArray data = new JSONObject(response.body().string()).optJSONArray("data");
+                List<PtVideo> videos = new ArrayList<>();
+                if (data != null) {
+                    for (int i = 0; i < data.length(); i++) {
+                        videos.add(parseVideo(data.getJSONObject(i)));
+                    }
+                }
+                mainHandler.post(() -> callback.onSuccess(videos));
+            }
+
+            @Override
+            public void onError(String message) {
+                mainHandler.post(() -> callback.onError(message));
+            }
+        });
+    }
+
     /** Fetches the videos of a single channel via GET /video-channels/{name}/videos. */
     public void fetchChannelVideos(String channelName, VideosCallback callback) {
         Log.d(TAG, "fetchChannelVideos(" + channelName + ") called");
@@ -535,6 +594,10 @@ public class PeerTubeApiClient {
             video.description = obj.optString("description", "");
         }
         video.publishedAt = obj.optString("publishedAt", "");
+        JSONObject channel = obj.optJSONObject("channel");
+        if (channel != null) {
+            video.channelDisplayName = channel.optString("displayName", channel.optString("name", ""));
+        }
         video.thumbnailUrl = resolveImageUrl(obj.optJSONArray("thumbnails"));
 
         if (video.thumbnailUrl.isEmpty()) {

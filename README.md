@@ -42,10 +42,12 @@ Application Android (Java) pour la radio FM **Mercure**, avec écoute du direct
   > où `replaceMediaItem()` appelé depuis un contrôleur ne remonte plus les
   > changements de métadonnées ensuite - c'était la cause du gel de l'affichage
   > (titre + pochette figés) après la première mise à jour de la pochette.
-- Nombre d'auditeurs en direct, interrogé toutes les 15s sur l'endpoint
-  standard Icecast `status-json.xsl` (`IcecastStatusFetcher`). Si l'endpoint
-  n'est pas exposé publiquement par le serveur, l'UI affiche simplement
-  "-- auditeurs" sans bloquer la lecture.
+- Carrousel « Dernières émissions publiées » sous le bouton lecture : les
+  10 derniers médias PeerTube du compte (`GET /users/me` puis
+  `GET /accounts/{name}/videos?sort=-publishedAt`), avec badge « NOUVEAU »
+  pour ceux publiés depuis moins de 24 h. Un tap ouvre le lecteur ; « Tout
+  voir » bascule sur l'onglet « Les Émissions ». En cas d'erreur réseau la
+  section est simplement masquée, sans bloquer la lecture du direct.
 - Lecture en arrière-plan avec notification système (voir `PlaybackService`).
 
 ### Mise à jour automatique (`util/AppUpdateHelper.java`)
@@ -260,7 +262,7 @@ fr.svpro.radiomercure/
 ├── live/
 │   ├── LiveFragment.java      UI du direct, connexion au PlaybackService
 │   ├── CoverArtFetcher.java   Recherche pochette (iTunes Search API)
-│   └── IcecastStatusFetcher.java  Sondage du nombre d'auditeurs
+│   └── LatestVideoAdapter.java    Carrousel des dernières émissions publiées
 ├── podcast/
 │   ├── PodcastFragment.java   Liste des épisodes (RecyclerView)
 │   ├── PodcastAdapter.java
@@ -309,9 +311,6 @@ bandeau `Splash_Screen.png` fourni.
 - Reprise de lecture des podcasts (position sauvegardée), sur le même modèle
   que le save/resume déjà utilisé dans Sudoku/Pendu.
 - Ajout d'un widget "Now Playing" sur l'écran d'accueil.
-- Vérifier si `status-json.xsl` est bien exposé publiquement par le serveur
-  Icecast de Radio Mercure ; sinon, adapter `Config.LIVE_STATUS_URL` vers le
-  bon endpoint ou masquer le compteur d'auditeurs.
 
 ## Notes techniques
 
