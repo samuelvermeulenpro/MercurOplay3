@@ -235,6 +235,14 @@ Application Android (Java) pour la radio FM **Mercure**, avec écoute du direct
   (`util/OplayLinks.java`) : un replay MercurOplay remplace la vidéo en cours
   dans le lecteur, une chaîne MercurOplay s'ouvre dans l'onglet « Les
   Émissions », tout autre lien dans le navigateur.
+  Les numéros de téléphone français (« 06 59 04 71 49 », « +33 6… ») sont
+  aussi rendus cliquables et ouvrent le composeur.
+- **Soutenir** : sous le lecteur, une section « Soutenir » affiche le champ
+  `support` de PeerTube (Markdown), toujours présente, avec « Aucune
+  information de soutien. » quand il est vide. Seule la fiche détaillée
+  (`GET /videos/{id}`) fournit ce champ : la section reste masquée tant
+  qu'elle n'est pas chargée, et en cas d'échec plutôt que d'affirmer à tort
+  qu'il n'y en a pas.
 - **Partage** : toujours l'URL de la page du média (`{instance}/w/{shortUUID}`,
   déjà présente dans la réponse de liste - donc aucun appel réseau
   supplémentaire n'est nécessaire pour partager).

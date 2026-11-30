@@ -77,6 +77,8 @@
     <string name="peertube_videos_error">Impossible de charger les médias de cette émission.</string>
     <string name="peertube_resolving_download">Préparation du téléchargement…</string>
     <string name="peertube_resolving_playback">Préparation de la lecture…</string>
+    <string name="peertube_support_title">Soutenir</string>
+    <string name="peertube_support_empty">Aucune information de soutien.</string>
     <string name="peertube_playback_error">Impossible de lire cette émission.</string>
     <string name="action_back">Retour</string>
     <string name="cd_channel_avatar">Avatar du programme</string>

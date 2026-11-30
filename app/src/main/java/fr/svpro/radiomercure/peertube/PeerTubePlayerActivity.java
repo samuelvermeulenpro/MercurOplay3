@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -60,6 +61,8 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
     private TextView textTitle;
     private TextView textDate;
     private TextView textDescription;
+    private View layoutSupport;
+    private TextView textSupport;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -73,6 +76,8 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
         textTitle = findViewById(R.id.textPlayerTitle);
         textDate = findViewById(R.id.textPlayerDate);
         textDescription = findViewById(R.id.textPlayerDescription);
+        layoutSupport = findViewById(R.id.layoutSupport);
+        textSupport = findViewById(R.id.textPlayerSupport);
         ImageButton buttonClose = findViewById(R.id.buttonClose);
 
         buttonClose.setOnClickListener(v -> finish());
@@ -85,11 +90,29 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
         textTitle.setText(video.name);
         textDate.setText(formatDate(video.publishedAt));
         showDescription();
-        loadFullDescription();
+        showSupport();
+        loadDetails();
     }
 
     private void showDescription() {
         Markdown.setTo(textDescription, video.description, this::openLink);
+    }
+
+    /** Always shown once known, with a placeholder when the video/channel has no support text. */
+    private void showSupport() {
+        if (video.support == null) {
+            layoutSupport.setVisibility(View.GONE);
+            return;
+        }
+        layoutSupport.setVisibility(View.VISIBLE);
+        if (video.support.trim().isEmpty()) {
+            textSupport.setMovementMethod(null);
+            textSupport.setText(R.string.peertube_support_empty);
+            textSupport.setTextColor(getColor(R.color.text_secondary));
+        } else {
+            Markdown.setTo(textSupport, video.support, this::openLink);
+            textSupport.setTextColor(getColor(R.color.text_primary));
+        }
     }
 
     /**
@@ -152,24 +175,28 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
 
     /**
      * Videos opened from a list only carry PeerTube's truncated description (cut with "...",
-     * sometimes mid-link): fetch the video's details for the full one.
+     * sometimes mid-link) and no support text: fetch the video's details for both.
      */
-    private void loadFullDescription() {
+    private void loadDetails() {
         if (video.id.isEmpty() || "-1".equals(video.id)) return;
         PtVideo requested = video;
         apiClient.fetchVideo(video.id, new PeerTubeApiClient.VideoCallback() {
             @Override
             public void onSuccess(PtVideo full) {
                 // Ignore a late answer for a video the player has since switched away from.
-                if (isFinishing() || isDestroyed() || video != requested
-                        || full.description.isEmpty() || full.description.equals(video.description)) return;
-                video.description = full.description;
-                showDescription();
+                if (isFinishing() || isDestroyed() || video != requested) return;
+                if (!full.description.isEmpty() && !full.description.equals(video.description)) {
+                    video.description = full.description;
+                    showDescription();
+                }
+                video.support = full.support != null ? full.support : "";
+                showSupport();
             }
 
             @Override
             public void onError(String message) {
-                // Keep the truncated description already shown.
+                // Keep the truncated description already shown. Support stays unknown, so
+                // its section stays hidden rather than wrongly claiming there is none.
             }
         });
     }

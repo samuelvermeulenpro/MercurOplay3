@@ -600,6 +600,7 @@ public class PeerTubeApiClient {
             video.description = optText(obj, "truncatedDescription");
         }
         video.publishedAt = obj.optString("publishedAt", "");
+        if (obj.has("support")) video.support = optText(obj, "support");
         JSONObject channel = obj.optJSONObject("channel");
         if (channel != null) {
             video.channelDisplayName = channel.optString("displayName", channel.optString("name", ""));
