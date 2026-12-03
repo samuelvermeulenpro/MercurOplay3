@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.MercurOplay" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.MercurOplay" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/brand_blue</item>
         <item name="colorPrimaryDark">@color/brand_blue_dark</item>
         <item name="colorAccent">@color/brand_orange</item>
@@ -10,13 +10,17 @@
         <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
         <item name="android:navigationBarColor">@color/brand_blue_dark</item>
         <item name="android:windowBackground">@color/background_light</item>
+        <!-- Light only: every colour is fixed (no values-night), so a DayNight parent
+             turned the form fields white-on-white in dark mode. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
-    <style name="Theme.MercurOplay.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.MercurOplay.Splash" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="android:windowBackground">@color/brand_white</item>
         <item name="android:statusBarColor">@color/brand_white</item>
         <item name="android:navigationBarColor">@color/brand_white</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 
     <style name="TextAppearance.MercurOplay.DayTab" parent="TextAppearance.Design.Tab">
