@@ -39,6 +39,7 @@ MAX_PER_RUN = 5         # safety cap on messages sent in one run
 SEEN_KEEP = 200         # uuids remembered in the state file
 
 ENV_FILE = os.environ.get("PEERTUBE_TO_GOTIFY_ENV", "/etc/peertube-to-gotify.env")
+ENV_FILE_UNREADABLE = False
 
 
 def load_env_file(path):
@@ -50,7 +51,11 @@ def load_env_file(path):
     except FileNotFoundError:
         return
     except PermissionError:
-        sys.exit(f"{path} illisible : lancer avec sudo (fichier en chmod 600)")
+        # Normal under systemd (DynamicUser): systemd already passed the variables
+        # through EnvironmentFile. Only a problem if the token ends up missing.
+        global ENV_FILE_UNREADABLE
+        ENV_FILE_UNREADABLE = True
+        return
     for line in lines:
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -168,6 +173,8 @@ def main():
     args = parser.parse_args()
 
     if not GOTIFY_APP_TOKEN and not args.dry_run:
+        if ENV_FILE_UNREADABLE:
+            sys.exit(f"GOTIFY_APP_TOKEN manquant : {ENV_FILE} illisible, lancer avec sudo")
         sys.exit("GOTIFY_APP_TOKEN manquant")
 
     if args.test:
