@@ -13,3 +13,6 @@ local.properties
 # Release signing
 keystore.properties
 *.jks
+
+# Gotify server script config (holds the application token)
+/server/gotify/peertube-to-gotify.env

@@ -1,0 +1,11 @@
+[Unit]
+Description=Annonce des nouvelles émissions MercurOplay sur Gotify
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=peertube-to-gotify
+EnvironmentFile=/etc/peertube-to-gotify.env
+ExecStart=/usr/bin/python3 /opt/peertube-to-gotify/peertube_to_gotify.py

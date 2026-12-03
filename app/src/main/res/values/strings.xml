@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MercurOplay</string>
+    <string name="notify_channel_episodes">Nouvelles émissions</string>
+    <string name="notify_channel_episodes_desc">Annonce des émissions mises en ligne sur MercurOplay</string>
+    <string name="notify_new_episode_default_title">Nouvelle émission en ligne</string>
     <string name="exit_confirm_message">Appuyez à nouveau sur retour pour quitter</string>
 
     <string name="nav_live">Direct</string>

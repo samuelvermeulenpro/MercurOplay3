@@ -1,6 +1,10 @@
 package fr.svpro.radiomercure;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.ImageButton;
 import android.widget.Toast;
@@ -12,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
@@ -20,8 +25,13 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import fr.svpro.radiomercure.peertube.PeerTubeApiClient;
+import fr.svpro.radiomercure.peertube.PeerTubePlayerActivity;
+import fr.svpro.radiomercure.peertube.PtVideo;
 import fr.svpro.radiomercure.playback.PlaybackService;
 import fr.svpro.radiomercure.util.AppUpdateHelper;
+import fr.svpro.radiomercure.util.Config;
+import fr.svpro.radiomercure.util.OplayLinks;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -29,6 +39,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** Channel name to open in the "Émissions" tab (a channel link tapped in the player). */
     public static final String EXTRA_OPEN_CHANNEL = "extra_open_channel";
+
+    /** MercurOplay replay link to play (a "new episode" notification tapped). */
+    public static final String EXTRA_OPEN_VIDEO_URL = "extra_open_video_url";
 
     private NavController navController;
 
@@ -99,7 +112,20 @@ public class MainActivity extends AppCompatActivity {
                 result -> { /* Play Core reports progress via the install-state listener instead. */ });
         appUpdateHelper = new AppUpdateHelper(this, updateLauncher, findViewById(R.id.mainRoot));
 
-        if (savedInstanceState == null) openChannelFromIntent(getIntent());
+        // Android 13+: notifications need a runtime permission. Asked from here (not at
+        // first playback) so the "new episode" announcements work without ever pressing play.
+        ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> { });
+        if (savedInstanceState == null) {
+            openChannelFromIntent(getIntent());
+            openVideoFromIntent(getIntent());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && !Config.GOTIFY_CLIENT_TOKEN.isEmpty()
+                    && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
     }
 
     @Override
@@ -107,6 +133,34 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         openChannelFromIntent(intent);
+        openVideoFromIntent(intent);
+    }
+
+    /** Plays a replay in the PeerTube player; the browser if the API won't give it. */
+    private void openVideoFromIntent(Intent intent) {
+        String url = intent.getStringExtra(EXTRA_OPEN_VIDEO_URL);
+        if (url == null) return;
+        intent.removeExtra(EXTRA_OPEN_VIDEO_URL); // handled once, not again on recreation
+        String videoId = OplayLinks.videoId(url);
+        if (videoId == null) return;
+        Toast.makeText(this, R.string.peertube_resolving_playback, Toast.LENGTH_SHORT).show();
+        PeerTubeApiClient.getInstance(this).fetchVideo(videoId, new PeerTubeApiClient.VideoCallback() {
+            @Override
+            public void onSuccess(PtVideo video) {
+                if (isFinishing() || isDestroyed()) return;
+                startActivity(new Intent(MainActivity.this, PeerTubePlayerActivity.class)
+                        .putExtra(PeerTubePlayerActivity.EXTRA_VIDEO, video));
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException ignored) {
+                }
+            }
+        });
     }
 
     /**

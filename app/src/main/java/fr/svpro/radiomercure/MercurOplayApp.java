@@ -9,17 +9,21 @@ import android.util.Log;
 import java.security.Security;
 import org.conscrypt.Conscrypt;
 
+import fr.svpro.radiomercure.notify.GotifyPollWorker;
+
 public class MercurOplayApp extends Application {
 
     private static final String TAG = "MercurOplayApp";
 
     public static final String PLAYBACK_CHANNEL_ID = "mercuroplay_playback_channel";
+    public static final String EPISODES_CHANNEL_ID = "mercuroplay_episodes_channel";
 
     @Override
     public void onCreate() {
         super.onCreate();
         installModernTlsProvider();
         createNotificationChannel();
+        GotifyPollWorker.schedule(this);
     }
 
     /**
@@ -48,9 +52,17 @@ public class MercurOplayApp extends Application {
                     getString(R.string.app_name),
                     NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Lecture en cours - Radio Mercure");
+            // Separate channel so listeners can mute the announcements from the system
+            // settings without touching the playback notification.
+            NotificationChannel episodes = new NotificationChannel(
+                    EPISODES_CHANNEL_ID,
+                    getString(R.string.notify_channel_episodes),
+                    NotificationManager.IMPORTANCE_DEFAULT);
+            episodes.setDescription(getString(R.string.notify_channel_episodes_desc));
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
                 manager.createNotificationChannel(channel);
+                manager.createNotificationChannel(episodes);
             }
         }
     }

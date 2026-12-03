@@ -49,4 +49,13 @@ public final class Config {
     public static final String PEERTUBE_CLIENT_SECRET = "";
     public static final String PEERTUBE_USER_TOKEN = "";
     public static final String PEERTUBE_REFRESH_TOKEN = "";
+
+    // --- Notifications "nouvelle émission" (Gotify) ---------------------------------
+    // The app polls GET /message every ~15 min (notify/GotifyPollWorker) with a CLIENT
+    // token of a dedicated, non-admin Gotify user; server/gotify/peertube_to_gotify.py
+    // posts there with that user's APPLICATION token. Empty token: notifications off.
+    // The token ships in the APK: see README › Notifications for the nginx rule that
+    // makes it read-only.
+    public static final String GOTIFY_URL = "https://push.radiomercure.net";
+    public static final String GOTIFY_CLIENT_TOKEN = "";
 }

@@ -259,6 +259,64 @@ Application Android (Java) pour la radio FM **Mercure**, avec écoute du direct
   `thumbnailPath`/`path` dépréciés) sont lus de façon tolérante aux deux
   générations de l'API PeerTube, sur le même principe que `MrssFeedParser`.
 
+### Notifications « nouvelle émission » (`notify/`, `server/gotify/`)
+Chaque émission mise en ligne sur MercurOplay est annoncée par une notification
+(titre, chaîne, durée, vignette) ; un appui l'ouvre dans le lecteur de l'app.
+
+- **Côté serveur** : `server/gotify/peertube_to_gotify.py` (Python 3, sans
+  dépendance), lancé toutes les 5 min par un timer systemd, lit les dernières
+  vidéos publiques (`GET /api/v1/videos?sort=-publishedAt&isLocal=true`, ou
+  `/accounts/{PEERTUBE_ACCOUNT}/videos`) et poste un message Gotify par vidéo
+  nouvelle (`POST /message`, extras `client::notification` : `click.url` et
+  `bigImageUrl`). Les vidéos déjà vues sont mémorisées dans un fichier d'état ;
+  le premier lancement ne fait que les enregistrer (pas de rafale), sauf
+  `--announce-latest N`. La régie peut aussi poster à la main dans la même
+  application Gotify : tout message y est notifié.
+- **Côté app** : `notify/GotifyPollWorker` (WorkManager, toutes les ~15 min,
+  réseau requis) lit `GET /message?limit=20` avec un jeton *client* et affiche
+  les messages plus récents que le dernier vu (5 au plus d'un coup). Canal de
+  notification dédié « Nouvelles émissions », désactivable dans les réglages
+  Android sans toucher à la notification de lecture. Sur Android 13+, la
+  permission est demandée à l'ouverture. Jeton vide dans `Config` : désactivé.
+  Choix d'une vérification périodique plutôt que du WebSocket `/stream` : pas
+  de notification permanente ni de service au premier plan, au prix d'un délai
+  de 0 à ~15 min.
+
+**Mise en place Gotify** (`https://push.radiomercure.net`) :
+1. En admin, *Users* › créer un utilisateur **non admin** `rivendell`
+   (mot de passe fort, jamais diffusé). Il isole les annonces de vos autres
+   messages : un jeton client ne voit que les messages de son utilisateur.
+2. Connecté en `rivendell` : *Apps* › créer « Nouvelles émissions » → jeton
+   d'application (envoi) pour le script ; *Clients* › créer « App Android » →
+   jeton client (lecture) à mettre dans `Config.GOTIFY_CLIENT_TOKEN`.
+3. Sur le serveur :
+   ```sh
+   sudo install -D -m 755 server/gotify/peertube_to_gotify.py /opt/peertube-to-gotify/peertube_to_gotify.py
+   sudo install -m 600 server/gotify/peertube-to-gotify.env.sample /etc/peertube-to-gotify.env  # puis renseigner GOTIFY_APP_TOKEN
+   sudo cp server/gotify/peertube-to-gotify.{service,timer} /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now peertube-to-gotify.timer
+   # test : envoie un message « Test MercurOplay »
+   # (le script lit lui-même /etc/peertube-to-gotify.env, d'où sudo)
+   sudo python3 /opt/peertube-to-gotify/peertube_to_gotify.py --test
+   ```
+
+> **Sécurité du jeton client** : il est embarqué dans l'APK, donc récupérable.
+> Gotify n'a pas de jeton « lecture seule » : avec un jeton client on peut aussi
+> supprimer les messages, changer le mot de passe de `rivendell` ou créer une
+> application et **envoyer des notifications à tous les auditeurs**. Il faut
+> donc, au reverse proxy, refuser toute requête non-GET portant ce jeton
+> (exemple nginx, dans le `server` de push.radiomercure.net) :
+> ```nginx
+> set $gotify_ro "";
+> if ($request_method != GET)                      { set $gotify_ro "W"; }
+> if ($http_x_gotify_key = "JETON_CLIENT_APP")     { set $gotify_ro "${gotify_ro}T"; }
+> if ($arg_token = "JETON_CLIENT_APP")             { set $gotify_ro "${gotify_ro}T"; }
+> if ($http_authorization ~* "JETON_CLIENT_APP")   { set $gotify_ro "${gotify_ro}T"; }
+> if ($gotify_ro ~ "^WT")                          { return 403; }
+> ```
+> En cas de fuite malgré tout, supprimer le client dans Gotify invalide le
+> jeton (il faudra en mettre un nouveau dans une mise à jour de l'app).
+
 ### Lecture partagée (`playback/PlaybackService.java`)
 Un unique `MediaSessionService` (Media3) héberge l'`ExoPlayer` utilisé par le
 direct, le lecteur de podcasts et le lecteur PeerTube, ce qui permet la
@@ -269,12 +327,14 @@ verrouillage, Bluetooth) sans dupliquer la logique de lecture.
 
 ```
 fr.svpro.radiomercure/
-├── MercurOplayApp.java        Application - crée le canal de notification
+├── MercurOplayApp.java        Application - canaux de notification, planifie le poll Gotify
 ├── SplashActivity.java        Écran de démarrage (logo, ~1.4s)
 ├── MainActivity.java          Hôte du NavHostFragment + BottomNavigationView
 ├── AboutActivity.java          Écran "À propos" (logos, version, liens)
 ├── contact/
 │   └── ContactActivity.java    Formulaire de contact (envoi via chooser e-mail)
+├── notify/
+│   └── GotifyPollWorker.java  Notifications "nouvelle émission" (poll Gotify, WorkManager)
 ├── playback/
 │   └── PlaybackService.java   MediaSessionService partagé (ExoPlayer + notif.)
 ├── live/
