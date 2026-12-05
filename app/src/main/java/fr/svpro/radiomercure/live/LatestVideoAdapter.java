@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -29,12 +30,16 @@ import fr.svpro.radiomercure.peertube.PtVideo;
 /**
  * Horizontal "latest published episodes" strip on the live tab: thumbnail, title, channel
  * and a relative publication date, plus a "NOUVEAU" badge for anything published within
- * {@link #NEW_BADGE_WINDOW}.
+ * {@link #NEW_BADGE_WINDOW}. Each card also offers download and share, like the channel list.
  */
 public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.ViewHolder> {
 
-    public interface OnVideoClickListener {
+    public interface OnVideoActionListener {
         void onVideoClick(PtVideo video);
+
+        void onDownloadClick(PtVideo video);
+
+        void onShareClick(PtVideo video);
     }
 
     private static final Duration NEW_BADGE_WINDOW = Duration.ofHours(24);
@@ -42,9 +47,9 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH);
 
     private final List<PtVideo> videos = new ArrayList<>();
-    private final OnVideoClickListener listener;
+    private final OnVideoActionListener listener;
 
-    public LatestVideoAdapter(OnVideoClickListener listener) {
+    public LatestVideoAdapter(OnVideoActionListener listener) {
         this.listener = listener;
     }
 
@@ -99,6 +104,12 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onVideoClick(video);
         });
+        holder.buttonDownload.setOnClickListener(v -> {
+            if (listener != null) listener.onDownloadClick(video);
+        });
+        holder.buttonShare.setOnClickListener(v -> {
+            if (listener != null) listener.onShareClick(video);
+        });
     }
 
     @Override
@@ -142,6 +153,8 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
         final TextView subtitle;
         final TextView duration;
         final TextView badgeNew;
+        final ImageButton buttonDownload;
+        final ImageButton buttonShare;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -150,6 +163,8 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
             subtitle = itemView.findViewById(R.id.textVideoSubtitle);
             duration = itemView.findViewById(R.id.badgeDuration);
             badgeNew = itemView.findViewById(R.id.badgeNew);
+            buttonDownload = itemView.findViewById(R.id.buttonDownload);
+            buttonShare = itemView.findViewById(R.id.buttonShare);
         }
     }
 }

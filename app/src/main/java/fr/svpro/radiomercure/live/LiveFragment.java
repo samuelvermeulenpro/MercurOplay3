@@ -36,6 +36,7 @@ import fr.svpro.radiomercure.R;
 import fr.svpro.radiomercure.peertube.PeerTubeApiClient;
 import fr.svpro.radiomercure.peertube.PeerTubePlayerActivity;
 import fr.svpro.radiomercure.peertube.PtVideo;
+import fr.svpro.radiomercure.peertube.VideoActions;
 import fr.svpro.radiomercure.playback.PlaybackService;
 import fr.svpro.radiomercure.util.Config;
 import okhttp3.OkHttpClient;
@@ -91,7 +92,23 @@ public class LiveFragment extends Fragment {
         buttonRetry = view.findViewById(R.id.buttonRetry);
         layoutLatest = view.findViewById(R.id.layoutLatest);
 
-        latestAdapter = new LatestVideoAdapter(this::openVideo);
+        VideoActions videoActions = new VideoActions(this);
+        latestAdapter = new LatestVideoAdapter(new LatestVideoAdapter.OnVideoActionListener() {
+            @Override
+            public void onVideoClick(PtVideo video) {
+                openVideo(video);
+            }
+
+            @Override
+            public void onDownloadClick(PtVideo video) {
+                videoActions.download(video);
+            }
+
+            @Override
+            public void onShareClick(PtVideo video) {
+                videoActions.share(video);
+            }
+        });
         RecyclerView recyclerLatest = view.findViewById(R.id.recyclerLatest);
         recyclerLatest.setAdapter(latestAdapter);
         view.findViewById(R.id.buttonLatestSeeAll).setOnClickListener(v -> openChannelsTab());

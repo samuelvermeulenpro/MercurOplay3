@@ -1,13 +1,7 @@
 package fr.svpro.radiomercure.peertube;
 
-import android.app.DownloadManager;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,13 +9,9 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -46,8 +36,7 @@ public class PeerTubeVideosFragment extends Fragment {
     private PeerTubeApiClient apiClient;
     private String channelName;
 
-    private ActivityResultLauncher<String> storagePermissionLauncher;
-    private PtVideo pendingDownloadVideo;
+    private VideoActions videoActions;
 
     @Nullable
     @Override
@@ -76,16 +65,7 @@ public class PeerTubeVideosFragment extends Fragment {
         buttonBack.setVisibility(View.VISIBLE);
         buttonBack.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
 
-        storagePermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
-                    if (granted && pendingDownloadVideo != null) {
-                        resolveAndDownload(pendingDownloadVideo);
-                    } else if (!granted) {
-                        Toast.makeText(requireContext(), R.string.download_permission_needed, Toast.LENGTH_LONG).show();
-                    }
-                    pendingDownloadVideo = null;
-                });
+        videoActions = new VideoActions(this);
 
         adapter = new PtVideoAdapter(new PtVideoAdapter.OnVideoActionListener() {
             @Override
@@ -95,12 +75,12 @@ public class PeerTubeVideosFragment extends Fragment {
 
             @Override
             public void onDownloadClick(PtVideo video) {
-                requestDownload(video);
+                videoActions.download(video);
             }
 
             @Override
             public void onShareClick(PtVideo video) {
-                shareVideo(video);
+                videoActions.share(video);
             }
         });
         recyclerList.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -159,82 +139,5 @@ public class PeerTubeVideosFragment extends Fragment {
         Intent intent = new Intent(requireContext(), PeerTubePlayerActivity.class);
         intent.putExtra(PeerTubePlayerActivity.EXTRA_VIDEO, video);
         startActivity(intent);
-    }
-
-    // --- Download --------------------------------------------------------------------
-
-    /**
-     * On API 23-28, writing to the public Downloads directory via DownloadManager
-     * requires the runtime WRITE_EXTERNAL_STORAGE permission; from API 29 onward
-     * DownloadManager can write to public directories without it.
-     */
-    private void requestDownload(PtVideo video) {
-        boolean needsRuntimePermission = Build.VERSION.SDK_INT <= Build.VERSION_CODES.P;
-        boolean granted = !needsRuntimePermission || ContextCompat.checkSelfPermission(
-                requireContext(), android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                == PackageManager.PERMISSION_GRANTED;
-
-        if (granted) {
-            resolveAndDownload(video);
-        } else {
-            pendingDownloadVideo = video;
-            storagePermissionLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
-        }
-    }
-
-    private void resolveAndDownload(PtVideo video) {
-        Toast.makeText(requireContext(), R.string.peertube_resolving_download, Toast.LENGTH_SHORT).show();
-        apiClient.fetchDownloadUrl(video.id, new PeerTubeApiClient.DownloadUrlCallback() {
-            @Override
-            public void onSuccess(String downloadUrl, String suggestedFileName) {
-                if (!isAdded()) return;
-                startDownload(video, downloadUrl, suggestedFileName);
-            }
-
-            @Override
-            public void onError(String message) {
-                if (!isAdded()) return;
-                Toast.makeText(requireContext(),
-                        getString(R.string.download_failed) + " (" + message + ")", Toast.LENGTH_LONG).show();
-            }
-        });
-    }
-
-    private void startDownload(PtVideo video, String downloadUrl, String fileName) {
-        try {
-            Uri uri = Uri.parse(downloadUrl);
-            DownloadManager.Request request = new DownloadManager.Request(uri)
-                    .setTitle(video.name.isEmpty() ? getString(R.string.app_name) : video.name)
-                    .setDescription(getString(R.string.app_name))
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                    .setAllowedOverMetered(true)
-                    .setAllowedOverRoaming(true);
-
-            DownloadManager downloadManager =
-                    (DownloadManager) requireContext().getSystemService(Context.DOWNLOAD_SERVICE);
-            if (downloadManager != null) {
-                downloadManager.enqueue(request);
-                Toast.makeText(requireContext(), R.string.download_started, Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(requireContext(), R.string.download_failed, Toast.LENGTH_SHORT).show();
-            }
-        } catch (Exception e) {
-            Toast.makeText(requireContext(), R.string.download_failed, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // --- Share ---------------------------------------------------------------------------
-
-    private void shareVideo(PtVideo video) {
-        String title = video.name.isEmpty() ? getString(R.string.app_name) : video.name;
-        String shareText = getString(R.string.share_text_format, title, video.pageUrl);
-
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_SUBJECT, title);
-        shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
-
-        startActivity(Intent.createChooser(shareIntent, getString(R.string.share_chooser_title)));
     }
 }
