@@ -32,6 +32,12 @@
     </fragment>
 
     <fragment
+        android:id="@+id/actuFragment"
+        android:name="fr.svpro.radiomercure.actu.ActuFragment"
+        android:label="@string/nav_actu"
+        tools:layout="@layout/fragment_peertube_list" />
+
+    <fragment
         android:id="@+id/peertubeVideosFragment"
         android:name="fr.svpro.radiomercure.peertube.PeerTubeVideosFragment"
         android:label="@string/nav_channels"

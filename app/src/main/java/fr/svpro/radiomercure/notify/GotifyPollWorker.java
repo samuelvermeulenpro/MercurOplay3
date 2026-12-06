@@ -202,7 +202,7 @@ public class GotifyPollWorker extends Worker {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Bitmap downloadImage(OkHttpClient client, String url) {
+    static Bitmap downloadImage(OkHttpClient client, String url) {
         try (Response response = client.newCall(new Request.Builder().url(url).build()).execute()) {
             if (!response.isSuccessful()) return null;
             return BitmapFactory.decodeStream(response.body().byteStream());

@@ -48,6 +48,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".actu.ArticleActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
+        <activity
             android:name=".peertube.PeerTubePlayerActivity"
             android:exported="false"
             android:launchMode="singleTop"

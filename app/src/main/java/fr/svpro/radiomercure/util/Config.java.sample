@@ -58,4 +58,9 @@ public final class Config {
     // makes it read-only.
     public static final String GOTIFY_URL = "https://push.radiomercure.net";
     public static final String GOTIFY_CLIENT_TOKEN = "";
+
+    // --- MercurActu ------------------------------------------------------------------
+    // WordPress RSS feed of radiomercure.fr: listed in the "Actu" tab, and polled every
+    // ~15 min (notify/NewsPollWorker) to announce new articles.
+    public static final String NEWS_FEED_URL = "https://radiomercure.fr/feed/";
 }

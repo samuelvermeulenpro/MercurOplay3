@@ -30,7 +30,7 @@ import fr.svpro.radiomercure.peertube.PeerTubePlayerActivity;
 import fr.svpro.radiomercure.peertube.PtVideo;
 import fr.svpro.radiomercure.playback.PlaybackService;
 import fr.svpro.radiomercure.util.AppUpdateHelper;
-import fr.svpro.radiomercure.util.Config;
+import fr.svpro.radiomercure.actu.ArticleActivity;
 import fr.svpro.radiomercure.util.OplayLinks;
 
 public class MainActivity extends AppCompatActivity {
@@ -42,6 +42,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** MercurOplay replay link to play (a "new episode" notification tapped). */
     public static final String EXTRA_OPEN_VIDEO_URL = "extra_open_video_url";
+
+    /** MercurActu {@link fr.svpro.radiomercure.actu.Article} to open (a news notification tapped). */
+    public static final String EXTRA_OPEN_ARTICLE = "extra_open_article";
 
     private NavController navController;
 
@@ -64,7 +67,7 @@ public class MainActivity extends AppCompatActivity {
             NavigationUI.setupWithNavController(bottomNav, navController);
 
             // "Contact" isn't a NavController destination (it's a plain form Activity), so
-            // it can't be wired through NavigationUI like the other 3 tabs. Intercepting the
+            // it can't be wired through NavigationUI like the other tabs. Intercepting the
             // click here - after setupWithNavController - only replaces the tap listener;
             // the destination-changed listener that keeps the correct tab highlighted (set
             // up by setupWithNavController above) stays attached to navController and keeps
@@ -113,14 +116,14 @@ public class MainActivity extends AppCompatActivity {
         appUpdateHelper = new AppUpdateHelper(this, updateLauncher, findViewById(R.id.mainRoot));
 
         // Android 13+: notifications need a runtime permission. Asked from here (not at
-        // first playback) so the "new episode" announcements work without ever pressing play.
+        // first playback) so the episode and news announcements work without ever pressing play.
         ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> { });
         if (savedInstanceState == null) {
             openChannelFromIntent(getIntent());
             openVideoFromIntent(getIntent());
+            openArticleFromIntent(getIntent());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    && !Config.GOTIFY_CLIENT_TOKEN.isEmpty()
                     && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
@@ -134,6 +137,20 @@ public class MainActivity extends AppCompatActivity {
         setIntent(intent);
         openChannelFromIntent(intent);
         openVideoFromIntent(intent);
+        openArticleFromIntent(intent);
+    }
+
+    /** Opens a news article over the "Actu" tab, so Back lands on the news list. */
+    private void openArticleFromIntent(Intent intent) {
+        java.io.Serializable article = intent.getSerializableExtra(EXTRA_OPEN_ARTICLE);
+        if (article == null) return;
+        intent.removeExtra(EXTRA_OPEN_ARTICLE); // handled once, not again on recreation
+        if (navController != null) {
+            BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+            bottomNav.setSelectedItemId(R.id.actuFragment);
+        }
+        startActivity(new Intent(this, ArticleActivity.class)
+                .putExtra(ArticleActivity.EXTRA_ARTICLE, article));
     }
 
     /** Plays a replay in the PeerTube player; the browser if the API won't give it. */

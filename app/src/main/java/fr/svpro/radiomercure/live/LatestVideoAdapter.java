@@ -16,16 +16,13 @@ import com.bumptech.glide.request.RequestOptions;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import fr.svpro.radiomercure.R;
 import fr.svpro.radiomercure.peertube.PtVideo;
+import fr.svpro.radiomercure.util.RelativeDates;
 
 /**
  * Horizontal "latest published episodes" strip on the live tab: thumbnail, title, channel
@@ -43,8 +40,6 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
     }
 
     private static final Duration NEW_BADGE_WINDOW = Duration.ofHours(24);
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH);
 
     private final List<PtVideo> videos = new ArrayList<>();
     private final OnVideoActionListener listener;
@@ -75,7 +70,7 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
         holder.title.setText(video.name.isEmpty() ? "-" : video.name);
 
         Instant published = parseInstant(video.publishedAt);
-        String date = published != null ? formatRelativeDate(context, published) : "";
+        String date = published != null ? RelativeDates.format(context, published) : "";
         String channel = video.channelDisplayName;
         if (!channel.isEmpty() && !date.isEmpty()) {
             holder.subtitle.setText(context.getString(R.string.live_latest_subtitle_format, channel, date));
@@ -124,17 +119,6 @@ public class LatestVideoAdapter extends RecyclerView.Adapter<LatestVideoAdapter.
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /** "Aujourd'hui", "Hier", "Il y a N jours" (under a week), then an absolute date. */
-    private static String formatRelativeDate(Context context, Instant published) {
-        ZoneId zone = ZoneId.systemDefault();
-        LocalDate day = published.atZone(zone).toLocalDate();
-        long days = ChronoUnit.DAYS.between(day, LocalDate.now(zone));
-        if (days <= 0) return context.getString(R.string.live_latest_today);
-        if (days == 1) return context.getString(R.string.live_latest_yesterday);
-        if (days < 7) return context.getString(R.string.live_latest_days_ago, (int) days);
-        return day.format(DATE_FORMAT);
     }
 
     private static String formatDuration(long totalSeconds) {

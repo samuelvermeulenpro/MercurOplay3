@@ -10,6 +10,7 @@ import java.security.Security;
 import org.conscrypt.Conscrypt;
 
 import fr.svpro.radiomercure.notify.GotifyPollWorker;
+import fr.svpro.radiomercure.notify.NewsPollWorker;
 
 public class MercurOplayApp extends Application {
 
@@ -17,6 +18,7 @@ public class MercurOplayApp extends Application {
 
     public static final String PLAYBACK_CHANNEL_ID = "mercuroplay_playback_channel";
     public static final String EPISODES_CHANNEL_ID = "mercuroplay_episodes_channel";
+    public static final String NEWS_CHANNEL_ID = "mercuroplay_news_channel";
 
     @Override
     public void onCreate() {
@@ -24,6 +26,7 @@ public class MercurOplayApp extends Application {
         installModernTlsProvider();
         createNotificationChannel();
         GotifyPollWorker.schedule(this);
+        NewsPollWorker.schedule(this);
     }
 
     /**
@@ -59,10 +62,16 @@ public class MercurOplayApp extends Application {
                     getString(R.string.notify_channel_episodes),
                     NotificationManager.IMPORTANCE_DEFAULT);
             episodes.setDescription(getString(R.string.notify_channel_episodes_desc));
+            NotificationChannel news = new NotificationChannel(
+                    NEWS_CHANNEL_ID,
+                    getString(R.string.notify_channel_news),
+                    NotificationManager.IMPORTANCE_DEFAULT);
+            news.setDescription(getString(R.string.notify_channel_news_desc));
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
                 manager.createNotificationChannel(channel);
                 manager.createNotificationChannel(episodes);
+                manager.createNotificationChannel(news);
             }
         }
     }

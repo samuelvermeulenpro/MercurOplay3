@@ -4,12 +4,21 @@
     <string name="notify_channel_episodes">Nouvelles émissions</string>
     <string name="notify_channel_episodes_desc">Annonce des émissions mises en ligne sur MercurOplay</string>
     <string name="notify_new_episode_default_title">Nouvelle émission en ligne</string>
+    <string name="notify_channel_news">Actualités</string>
+    <string name="notify_channel_news_desc">Annonce des nouveaux articles publiés sur radiomercure.fr</string>
     <string name="exit_confirm_message">Appuyez à nouveau sur retour pour quitter</string>
 
     <string name="nav_live">Direct</string>
     <string name="nav_grille">Grille</string>
     <string name="nav_channels">Les Émissions</string>
+    <string name="nav_actu">Actu</string>
     <string name="nav_contact">Nous Contacter</string>
+
+    <string name="actu_title">MercurActu</string>
+    <string name="actu_empty">Aucune actualité pour le moment.</string>
+    <string name="actu_error">Impossible de charger les actualités.</string>
+    <string name="actu_open_site">Lire sur le site</string>
+    <string name="actu_by_author">par %s</string>
 
     <string name="live_on_air">EN DIRECT</string>
     <string name="live_loading">Connexion au direct…</string>
