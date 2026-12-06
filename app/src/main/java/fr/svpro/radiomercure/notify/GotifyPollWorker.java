@@ -67,7 +67,14 @@ public class GotifyPollWorker extends Worker {
         super(context, params);
     }
 
-    /** Schedules the periodic poll (idempotent - called on every app start). */
+    /**
+     * Schedules the periodic poll (idempotent - called on every app start).
+     *
+     * <p>UPDATE rather than KEEP: replacing the APK (in-app update, adb install -r) can drop
+     * the JobScheduler job while WorkManager's database still lists the work as ENQUEUED.
+     * KEEP then never re-registers it and notifications silently stop for good. UPDATE
+     * re-submits it to the system scheduler on every start, keeping its period timing.
+     */
     public static void schedule(Context context) {
         WorkManager wm = WorkManager.getInstance(context);
         if (Config.GOTIFY_CLIENT_TOKEN.isEmpty()) {
@@ -80,7 +87,7 @@ public class GotifyPollWorker extends Worker {
                         .setRequiredNetworkType(NetworkType.CONNECTED)
                         .build())
                 .build();
-        wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request);
+        wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request);
     }
 
     @NonNull
