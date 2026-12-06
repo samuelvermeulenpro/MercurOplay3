@@ -30,8 +30,8 @@ android {
         applicationId = "fr.svpro.radiomercure"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3410
-        versionName = "3.4.1"
+        versionCode = 3500
+        versionName = "3.5.0"
     }
 
     buildTypes {
