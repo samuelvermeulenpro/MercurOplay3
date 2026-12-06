@@ -21,6 +21,9 @@ public final class Config {
     /** iTunes Search API - no API key required. */
     public static final String ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
 
+    /** Number of recently published PeerTube videos shown on the live tab. */
+    public static final int LATEST_VIDEOS_COUNT = 10;
+
     public static final long LISTENER_POLL_INTERVAL_MS = 15_000L;
 
     // --- Grille des programmes (Nextcloud calendar "rivendell") ----------------------
@@ -63,4 +66,9 @@ public final class Config {
     // WordPress RSS feed of radiomercure.fr: listed in the "Actu" tab, and polled every
     // ~15 min (notify/NewsPollWorker) to announce new articles.
     public static final String NEWS_FEED_URL = "https://radiomercure.fr/feed/";
+
+    // --- Contact form -----------------------------------------------------------------
+    // Hidden recipient for the contact form (never shown in the UI): the inbox that
+    // receives the messages sent from the "Nous Contacter" tab.
+    public static final String CONTACT_EMAIL = "regie@radiomercure.fr";
 }
