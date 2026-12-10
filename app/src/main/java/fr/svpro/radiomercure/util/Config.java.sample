@@ -67,6 +67,14 @@ public final class Config {
     // ~15 min (notify/NewsPollWorker) to announce new articles.
     public static final String NEWS_FEED_URL = "https://radiomercure.fr/feed/";
 
+    // --- Titres diffusés ---------------------------------------------------------------
+    // REST endpoint of the WordPress theme behind radiomercure.fr/titres-diffuses/:
+    // GET ?date=YYYY-MM-DD (Paris day, the last 30 days) returns the tracks played that
+    // day, newest first. TITRES_PAGE_URL is the same list on the website.
+    public static final String TITRES_API_URL = "https://radiomercure.fr/wp-json/radiomercure/v1/titres";
+    public static final String TITRES_PAGE_URL = "https://radiomercure.fr/titres-diffuses/";
+    public static final int TITRES_HISTORY_DAYS = 30;
+
     // --- Contact form -----------------------------------------------------------------
     // Hidden recipient for the contact form (never shown in the UI): the inbox that
     // receives the messages sent from the "Nous Contacter" tab.

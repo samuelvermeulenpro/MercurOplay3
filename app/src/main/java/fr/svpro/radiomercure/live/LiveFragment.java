@@ -112,6 +112,8 @@ public class LiveFragment extends Fragment {
         RecyclerView recyclerLatest = view.findViewById(R.id.recyclerLatest);
         recyclerLatest.setAdapter(latestAdapter);
         view.findViewById(R.id.buttonLatestSeeAll).setOnClickListener(v -> openChannelsTab());
+        view.findViewById(R.id.buttonTitres).setOnClickListener(v -> startActivity(
+                new Intent(requireContext(), fr.svpro.radiomercure.titres.TitresActivity.class)));
 
         httpClient = new OkHttpClient();
         coverArtFetcher = new CoverArtFetcher(httpClient);

@@ -261,10 +261,7 @@ public class ArticleActivity extends AppCompatActivity {
     }
 
     private void openInBrowser(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (ActivityNotFoundException ignored) {
-        }
+        fr.svpro.radiomercure.util.BrowserLinks.open(this, url);
     }
 
     private void share() {

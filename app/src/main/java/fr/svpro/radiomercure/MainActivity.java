@@ -172,10 +172,8 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (android.content.ActivityNotFoundException ignored) {
-                }
+                // Not back to LinkActivity: that would loop.
+                fr.svpro.radiomercure.util.BrowserLinks.open(MainActivity.this, url);
             }
         });
     }

@@ -161,6 +161,24 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/textError" />
 
+        <!-- Opens the played-tracks history (radiomercure.fr/titres-diffuses/). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonTitres"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/live_titres_button"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_blue"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_history"
+            app:iconTint="@color/brand_blue"
+            app:strokeColor="@color/brand_blue_light"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/buttonRetry" />
+
         <!-- Latest published episodes (PeerTube) - hidden until loaded, and on error. -->
         <LinearLayout
             android:id="@+id/layoutLatest"
@@ -171,7 +189,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/buttonRetry">
+            app:layout_constraintTop_toBottomOf="@id/buttonTitres">
 
             <LinearLayout
                 android:layout_width="match_parent"

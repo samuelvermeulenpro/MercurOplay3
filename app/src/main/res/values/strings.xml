@@ -128,4 +128,30 @@
         <item>Partenariat</item>
         <item>Problème technique / bug</item>
     </string-array>
+
+    <!-- Titres diffusés -->
+    <string name="titres_title">Titres diffusés</string>
+    <string name="titres_open_site">Voir sur le site</string>
+    <string name="titres_prev_day">Jour précédent</string>
+    <string name="titres_next_day">Jour suivant</string>
+    <string name="titres_pick_day">Choisir un jour</string>
+    <string name="titres_today_format">Aujourd\'hui · %s</string>
+    <string name="titres_yesterday_format">Hier · %s</string>
+    <string name="titres_search_hint">Artiste ou titre (ex. : Brel)</string>
+    <string name="titres_clear_search">Effacer la recherche</string>
+    <string name="titres_now">EN COURS</string>
+    <string name="titres_empty">Aucun titre relevé ce jour-là.</string>
+    <string name="titres_no_match">Aucun titre ne correspond à cette recherche ce jour-là.</string>
+    <string name="titres_error">Impossible de charger les titres diffusés.</string>
+    <string name="live_titres_button">Titres diffusés</string>
+    <plurals name="titres_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <plurals name="titres_match_count">
+        <item quantity="one">%d titre trouvé</item>
+        <item quantity="many">%d titres trouvés</item>
+        <item quantity="other">%d titres trouvés</item>
+    </plurals>
 </resources>

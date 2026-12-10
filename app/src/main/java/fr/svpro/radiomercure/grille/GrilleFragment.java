@@ -277,9 +277,7 @@ public class GrilleFragment extends Fragment {
     }
 
     private void openInBrowser(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (ActivityNotFoundException e) {
+        if (!fr.svpro.radiomercure.util.BrowserLinks.open(requireContext(), url)) {
             Toast.makeText(requireContext(), R.string.about_link_error, Toast.LENGTH_SHORT).show();
         }
     }

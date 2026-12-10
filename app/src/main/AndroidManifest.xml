@@ -11,6 +11,16 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- Lets BrowserLinks find the browser to hand oplay links the app can't show to,
+         instead of resolving them back to LinkActivity (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MercurOplayApp"
         android:allowBackup="true"
@@ -36,6 +46,31 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- oplay.radiomercure.fr links opened from a browser or another app (see LinkActivity).
+             autoVerify: they open straight in the app once the site serves
+             /.well-known/assetlinks.json (README › Liens profonds). -->
+        <activity
+            android:name=".LinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="oplay.radiomercure.fr" />
+                <data android:pathPrefix="/w/" />
+                <data android:pathPrefix="/videos/watch/" />
+                <data android:pathPrefix="/videos/embed/" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/video-channels/" />
+                <data android:pathPrefix="/@" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".AboutActivity"
             android:exported="false"
@@ -51,6 +86,11 @@
             android:name=".actu.ArticleActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+
+        <activity
+            android:name=".titres.TitresActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
             android:name=".peertube.PeerTubePlayerActivity"

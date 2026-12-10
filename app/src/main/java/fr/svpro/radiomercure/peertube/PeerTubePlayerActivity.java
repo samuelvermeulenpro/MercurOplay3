@@ -166,9 +166,7 @@ public class PeerTubePlayerActivity extends AppCompatActivity {
     }
 
     private void openInBrowser(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (ActivityNotFoundException e) {
+        if (!fr.svpro.radiomercure.util.BrowserLinks.open(this, url)) {
             Toast.makeText(this, R.string.about_link_error, Toast.LENGTH_SHORT).show();
         }
     }

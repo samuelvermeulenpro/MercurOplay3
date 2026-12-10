@@ -8,9 +8,9 @@ import java.util.regex.Pattern;
 /** Recognizes MercurOplay (PeerTube) links (calendar, descriptions), to open them in the app. */
 public final class OplayLinks {
 
-    /** Video page: …/w/SHORTUUID or legacy …/videos/watch/UUID (playlists …/w/p/… excluded). */
+    /** Video page: …/w/SHORTUUID, legacy …/videos/watch/UUID or …/videos/embed/ID (playlists …/w/p/… excluded). */
     private static final Pattern VIDEO = Pattern.compile(
-            "(?i)^https?://[^/]*oplay[^/]*/(?:w|videos/watch)/(?!p/)([A-Za-z0-9-]+)");
+            "(?i)^https?://[^/]*oplay[^/]*/(?:w|videos/watch|videos/embed)/(?!p/)([A-Za-z0-9-]+)");
     /** Channel page: …/c/NAME, …/video-channels/NAME or …/@NAME. */
     private static final Pattern CHANNEL = Pattern.compile(
             "(?i)^https?://[^/]*oplay[^/]*/(?:c/|video-channels/|@)([^/?#]+)");

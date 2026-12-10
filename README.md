@@ -317,6 +317,37 @@ Chaque émission mise en ligne sur MercurOplay est annoncée par une notificatio
 > En cas de fuite malgré tout, supprimer le client dans Gotify invalide le
 > jeton (il faudra en mettre un nouveau dans une mise à jour de l'app).
 
+### Titres diffusés (`titres/`)
+
+Bouton « Titres diffusés » de l'onglet Direct : l'historique de
+radiomercure.fr/titres-diffuses/, jour par jour sur les 30 derniers jours (flèches ou
+calendrier), avec un filtre artiste/titre insensible aux accents. Données : l'API REST du
+thème WordPress, `GET /wp-json/radiomercure/v1/titres?date=AAAA-MM-JJ` (un champ `album`,
+s'il est ajouté à l'API, s'affiche sous le titre). La liste du jour se rafraîchit chaque minute.
+
+### Liens profonds (`LinkActivity`, `util/BrowserLinks.java`)
+
+Un lien `https://oplay.radiomercure.fr/…` touché dans un navigateur ou une autre app ouvre
+l'app : `/w/…`, `/videos/watch/…`, `/videos/embed/…` → lecteur ; `/c/…`,
+`/video-channels/…`, `/@…` → chaîne dans l'onglet Émissions. Ce que l'app ne sait pas
+afficher (playlists `/w/p/…`) repart vers le navigateur ; `BrowserLinks` choisit le
+navigateur explicitement, sinon le lien reviendrait vers l'app (boucle).
+
+Pour que ces liens ouvrent l'app **directement** (Android 12+, sans réglage manuel), le
+domaine doit être vérifié : `https://oplay.radiomercure.fr/.well-known/assetlinks.json`
+doit lister l'empreinte SHA-256 du certificat de **Play App Signing** (Play Console ›
+Intégrité de l'app) et celle de la clé d'upload (APK installés hors Play) :
+
+```json
+[{"relation":["delegate_permission/common.handle_all_urls"],
+  "target":{"namespace":"android_app","package_name":"fr.svpro.radiomercure",
+  "sha256_cert_fingerprints":["<PLAY APP SIGNING>","92:05:DC:78:4B:E5:87:E8:B7:29:AC:2A:56:9A:0C:7B:50:91:9F:F9:9D:E9:DD:3E:19:48:96:3F:00:01:C1:2D"]}}]
+```
+
+Vérifier : `adb shell pm verify-app-links --re-verify fr.svpro.radiomercure` puis
+`adb shell pm get-app-links fr.svpro.radiomercure` (Android 12+ ; sur Android 11,
+`dumpsys package d`).
+
 ### Lecture partagée (`playback/PlaybackService.java`)
 Un unique `MediaSessionService` (Media3) héberge l'`ExoPlayer` utilisé par le
 direct, le lecteur de podcasts et le lecteur PeerTube, ce qui permet la
